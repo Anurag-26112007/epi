@@ -1,0 +1,28 @@
+# ---- health data and trained artefacts: never commit these
+data/
+models/*.joblib
+models/*.npz
+events.jsonl
+*.edf
+*.part
+_siren.wav
+
+# ---- secrets
+.env
+.env.*
+!.env.example
+
+# ---- python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# ---- os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

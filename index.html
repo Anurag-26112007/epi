@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPILEX — assistive seizure-detection prototype</title>
+<meta name="description" content="EPILEX watches for signs of a seizure from a webcam or EEG data and alerts a caregiver. A research prototype, not a medical device. Try the detector live in your browser.">
+<meta property="og:title" content="EPILEX — a signal detected, a life protected">
+<meta property="og:description" content="An assistive research prototype that looks for seizure signs from a camera or EEG and alerts a caregiver. Try it live, in your browser.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b1f2a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d9488'/%3E%3Cpath d='M4 17h5l3-8 4 16 3-11 2 3h7' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#0f1b23; --ink-soft:#41535f; --muted:#66798a;
+    --paper:#f7f9fa; --card:#ffffff; --line:#dde5ea;
+    --teal:#0d9488; --teal-dark:#0f766e; --teal-tint:#e6f5f3;
+    --navy:#0b1f2a; --navy-soft:#12303f;
+    --amber:#b45309; --amber-tint:#fef3e2;
+    --red:#b91c1c; --red-tint:#fdeaea;
+    --radius:16px; --shadow:0 1px 2px rgba(15,27,35,.06),0 8px 24px rgba(15,27,35,.06);
+    --maxw:1120px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font:400 17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Nirmala UI",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{line-height:1.2; margin:0 0 .5em; letter-spacing:-.02em; font-weight:700}
+  h1{font-size:clamp(2.2rem,5vw,3.6rem)}
+  h2{font-size:clamp(1.5rem,2.6vw,2.1rem)}
+  h3{font-size:1.12rem}
+  p{margin:0 0 1em}
+  a{color:var(--teal-dark)}
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 22px}
+  .skip{position:absolute;left:-9999px;top:0;background:#fff;padding:12px 18px;z-index:99}
+  .skip:focus{left:12px;top:12px}
+  :focus-visible{outline:3px solid var(--teal); outline-offset:2px; border-radius:6px}
+
+  /* ---------- nav ---------- */
+  header.nav{position:sticky;top:0;z-index:50;background:rgba(11,31,42,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.1)}
+  .nav-in{display:flex;align-items:center;gap:18px;height:62px}
+  .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;letter-spacing:.06em;font-size:1rem;text-decoration:none}
+  .brand svg{width:26px;height:26px;flex:0 0 auto}
+  .nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .nav-links a{color:#c8d8e0;text-decoration:none;font-size:.9rem;padding:7px 11px;border-radius:8px;white-space:nowrap}
+  .nav-links a:hover{background:rgba(255,255,255,.1);color:#fff}
+  .langs{display:flex;gap:2px;background:rgba(255,255,255,.1);padding:3px;border-radius:10px;margin-left:8px}
+  .langs button{background:none;border:0;color:#c8d8e0;font:inherit;font-size:.85rem;padding:5px 11px;border-radius:7px;cursor:pointer}
+  .langs button[aria-pressed="true"]{background:#fff;color:var(--navy);font-weight:600}
+  @media (max-width:860px){.nav-links{display:none}}
+
+  /* ---------- hero ---------- */
+  .hero{background:linear-gradient(165deg,var(--navy) 0%,var(--navy-soft) 62%,#15414f 100%);color:#fff;padding:70px 0 64px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;inset:auto -10% -55% 40%;height:420px;
+    background:radial-gradient(circle,rgba(13,148,136,.22),rgba(13,148,136,.05) 45%,transparent 70%);pointer-events:none}
+  .hero .wrap{position:relative;z-index:1}
+  .eyebrow{display:inline-flex;align-items:center;gap:9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+    color:#d7e7ec;font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;padding:7px 14px;border-radius:999px;margin-bottom:22px;font-weight:600}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.2)}
+  .hero h1{color:#fff;max-width:20ch}
+  .hero .lede{font-size:clamp(1.02rem,1.6vw,1.2rem);color:#c3d5dd;max-width:60ch;margin-top:.4em}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+  .btn{display:inline-flex;align-items:center;gap:9px;font:inherit;font-weight:600;font-size:.97rem;
+    padding:13px 22px;border-radius:11px;border:1px solid transparent;cursor:pointer;text-decoration:none;transition:transform .12s ease,background .12s}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--teal);color:#fff}
+  .btn-primary:hover{background:#0aa093}
+  .btn-ghost{background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.28)}
+  .btn-ghost:hover{background:rgba(255,255,255,.15)}
+  .btn-quiet{background:#fff;color:var(--ink);border-color:var(--line)}
+  .btn-quiet:hover{background:#f0f4f6}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .hero-stats{display:flex;gap:36px;flex-wrap:wrap;margin-top:46px;padding-top:26px;border-top:1px solid rgba(255,255,255,.14)}
+  .hero-stats div{min-width:120px}
+  .hero-stats b{display:block;font-size:1.6rem;letter-spacing:-.02em;color:#fff}
+  .hero-stats span{font-size:.85rem;color:#a8bcc6}
+
+  /* ---------- warning strip ---------- */
+  .strip{background:var(--amber-tint);border-bottom:1px solid #f2ddbe;color:#7c3f06}
+  .strip .wrap{display:flex;gap:14px;align-items:flex-start;padding:16px 22px;font-size:.94rem}
+  .strip svg{width:22px;height:22px;flex:0 0 auto;margin-top:1px}
+  .strip strong{display:block;margin-bottom:2px}
+
+  /* ---------- sections ---------- */
+  section{padding:66px 0}
+  section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .kicker{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-dark);font-weight:700;margin-bottom:10px}
+  .section-lede{color:var(--ink-soft);max-width:68ch;font-size:1.03rem}
+  .grid{display:grid;gap:18px;margin-top:34px}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(255px,1fr))}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow)}
+  .card .ico{width:42px;height:42px;border-radius:11px;background:var(--teal-tint);color:var(--teal-dark);
+    display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+  .card .ico svg{width:22px;height:22px}
+  .card p{margin:0;color:var(--ink-soft);font-size:.96rem}
+  .card h3{margin-bottom:.35em}
+
+  /* ---------- demo ---------- */
+  #demo{padding-top:70px}
+  .demo-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:22px;margin-top:30px;align-items:start}
+  @media (max-width:900px){.demo-grid{grid-template-columns:1fr}}
+  .stage{position:relative;background:#0a161d;border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3;
+    display:flex;align-items:center;justify-content:center;border:1px solid #1d3743}
+  .stage video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+  .stage canvas.overlay{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none}
+  .stage .placeholder{color:#8aa5b3;text-align:center;padding:30px;font-size:.95rem;max-width:34ch}
+  .stage .placeholder svg{width:46px;height:46px;opacity:.5;margin-bottom:14px}
+  .badge-row{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:8px;justify-content:space-between;pointer-events:none}
+  .pill{background:rgba(6,20,27,.78);color:#cfe3ea;font-size:.75rem;padding:6px 11px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);font-weight:600;letter-spacing:.02em}
+  .pill.live{color:#7ff0d8;border-color:rgba(127,240,216,.4)}
+  .pill.warn{color:#ffd08a;border-color:rgba(255,208,138,.4)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+  .score-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .score-label{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .score-val{font-size:2.5rem;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+  .meter{height:12px;background:#e9eef1;border-radius:999px;overflow:hidden;margin:10px 0 4px;position:relative}
+  .meter .fill{height:100%;width:0;border-radius:999px;background:var(--teal);transition:width .18s ease,background .18s ease}
+  .meter .mark{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px #fff}
+  .scale{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:18px}
+  .readouts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .readout{background:#f5f8f9;border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+  .readout span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;margin-bottom:3px}
+  .readout b{font-size:1.12rem;font-variant-numeric:tabular-nums;font-weight:700}
+  .slider-row{margin-bottom:14px}
+  .slider-row label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--ink-soft);margin-bottom:5px}
+  .slider-row label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--teal);height:22px}
+  .spark{width:100%;height:64px;display:block;margin-top:6px;border-radius:8px;background:#f5f8f9}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .controls .btn{padding:11px 17px;font-size:.9rem}
+  .hint{font-size:.84rem;color:var(--muted);margin-top:12px}
+  .err{background:var(--red-tint);border:1px solid #f3c9c9;color:#7f1d1d;padding:11px 13px;border-radius:10px;font-size:.87rem;margin-top:12px}
+
+  /* alert card */
+  .alert{display:none;margin-top:18px;border:2px solid var(--red);background:var(--red-tint);border-radius:14px;padding:20px}
+  .alert.on{display:block;animation:pop .25s ease-out}
+  @keyframes pop{from{transform:scale(.98);opacity:0}to{transform:scale(1);opacity:1}}
+  .alert h3{color:#7f1d1d;display:flex;align-items:center;gap:9px;margin-bottom:10px}
+  .alert h3 svg{width:20px;height:20px}
+  .alert ol{margin:0 0 12px;padding-left:22px;color:#601616}
+  .alert ol li{margin-bottom:5px;font-size:.94rem}
+  .alert .sent{background:rgba(255,255,255,.75);border-radius:9px;padding:11px 13px;font:500 .8rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#4a1414;white-space:pre-wrap;word-break:break-word}
+  .alert .sent em{font-style:normal;color:#8a5a5a;display:block;margin-bottom:5px;font-family:inherit}
+
+  /* ---------- steps ---------- */
+  .steps{counter-reset:s;display:grid;gap:16px;margin-top:32px}
+  .step{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .step::before{counter-increment:s;content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.95rem}
+  .step h3{margin-bottom:.25em}
+  .step p{margin:0;color:var(--ink-soft);font-size:.95rem}
+  .step code{background:#eef3f5;padding:1px 6px;border-radius:5px;font-size:.88em}
+
+  /* ---------- limits ---------- */
+  ul.limits{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:12px}
+  ul.limits li{display:grid;grid-template-columns:auto 1fr;gap:13px;background:#fff;border:1px solid var(--line);
+    border-left:3px solid var(--amber);border-radius:10px;padding:15px 18px;font-size:.95rem;color:var(--ink-soft)}
+  ul.limits li svg{width:19px;height:19px;color:var(--amber);margin-top:2px}
+  ul.limits li b{color:var(--ink)}
+
+  /* ---------- first aid ---------- */
+  .aid{background:var(--navy);color:#e7eff3;border-radius:var(--radius);padding:34px;margin-top:30px}
+  .aid h2{color:#fff}
+  .aid ol{margin:18px 0 0;padding-left:22px;columns:1}
+  .aid li{margin-bottom:11px;color:#c9dbe2}
+  .aid li b{color:#fff}
+  .aid .em{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:16px 18px;margin-top:22px;font-size:.94rem;color:#dbe9ef}
+  .aid .em b{color:#fff}
+
+  /* ---------- tech table ---------- */
+  .tbl{width:100%;border-collapse:collapse;margin-top:26px;font-size:.93rem;background:#fff;
+    border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .tbl th,.tbl td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  .tbl th{background:#f0f5f6;font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft)}
+  .tbl tr:last-child td{border-bottom:0}
+  .tbl code{background:#eef3f5;padding:1px 6px;border-radius:5px;font-size:.88em}
+
+  /* ---------- footer ---------- */
+  footer{background:var(--navy);color:#a9c0ca;padding:48px 0 40px;font-size:.9rem}
+  footer a{color:#8fe3d6}
+  .foot-grid{display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap;align-items:flex-start}
+  .foot-grid p{max-width:52ch;margin:0 0 .7em}
+  .foot-legal{border-top:1px solid rgba(255,255,255,.12);margin-top:28px;padding-top:20px;font-size:.82rem;color:#7d99a5}
+
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+<a class="skip" href="#demo" data-i18n="skip">Skip to the live demo</a>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0d9488"/><path d="M4 17h5l3-8 4 16 3-11 2 3h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      EPILEX
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#what" data-i18n="nav_what">What it does</a>
+      <a href="#demo" data-i18n="nav_demo">Live demo</a>
+      <a href="#how" data-i18n="nav_how">How it works</a>
+      <a href="#limits" data-i18n="nav_limits">Limits</a>
+      <a href="#firstaid" data-i18n="nav_aid">First aid</a>
+    </nav>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="hi" aria-pressed="false">हिंदी</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ hero ============ -->
+  <div class="hero">
+    <div class="wrap">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="eyebrow">Research prototype</span></span>
+      <h1 data-i18n="hero_h1">A signal detected, a life protected.</h1>
+      <p class="lede" data-i18n="hero_lede">EPILEX watches for the signs of a seizure — from a webcam, or from EEG recordings — and alerts a caregiver within seconds. Built as a student research project, in the open.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#demo" data-i18n="cta_try">Try the detector live</a>
+        <a class="btn btn-ghost" href="https://github.com/Anurag-26112007/epilex" target="_blank" rel="noopener">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          <span data-i18n="cta_code">See the code</span>
+        </a>
+      </div>
+      <div class="hero-stats">
+        <div><b>2</b><span data-i18n="stat_modes">ways to sense a seizure</span></div>
+        <div><b>2–7 Hz</b><span data-i18n="stat_band">shaking band it looks for</span></div>
+        <div><b>3</b><span data-i18n="stat_channels">alert channels, fired together</span></div>
+        <div><b>0</b><span data-i18n="stat_upload">frames uploaded, ever</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ warning ============ -->
+  <div class="strip">
+    <div class="wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      <div>
+        <strong data-i18n="warn_title">This is not a medical device.</strong>
+        <span data-i18n="warn_body">EPILEX cannot diagnose a seizure. It misses seizures and it raises false alarms. Never rely on it to keep someone safe, and never let it replace a person who is watching. In an emergency in India, call 112.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ what it does ============ -->
+  <section id="what">
+    <div class="wrap">
+      <div class="kicker" data-i18n="what_kicker">What it does</div>
+      <h2 data-i18n="what_h2">Two senses, one alarm</h2>
+      <p class="section-lede" data-i18n="what_lede">A seizure is not one signal, so EPILEX listens on two channels. Both feed the same confirm-then-alert engine, which waits for several positives in a row before it wakes anyone up.</p>
+      <div class="grid g3">
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg></div>
+          <h3 data-i18n="card1_h">Camera mode</h3>
+          <p data-i18n="card1_p">Tracks eight body joints — elbows, wrists, knees and ankles — and looks for sustained rhythmic movement between 2 and 7 Hz. It needs several joints moving at once, so waving one hand does not count.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-7 3 14 3-9 2 2h6"/></svg></div>
+          <h3 data-i18n="card2_h">EEG mode</h3>
+          <p data-i18n="card2_p">Replays real CHB-MIT brain recordings as a live stream and scores every 2-second window with band-power features and a random forest trained on other patients.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+          <h3 data-i18n="card3_h">The alert</h3>
+          <p data-i18n="card3_p">Siren on the device, push notification to the phone through ntfy, and Telegram, email or SMS through Apprise — all fired at once, in parallel, so one slow channel cannot delay the rest.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ demo ============ -->
+  <section id="demo" class="alt">
+    <div class="wrap">
+      <div class="kicker" data-i18n="demo_kicker">Live demo</div>
+      <h2 data-i18n="demo_h2">Try the shaking detector</h2>
+      <p class="section-lede" data-i18n="demo_lede">This is the real algorithm from the project, running in your browser. Nothing is recorded, nothing is uploaded — the video never leaves this tab. Move your arms in a steady rhythm, or press a simulate button if you would rather not use a camera.</p>
+
+      <div class="demo-grid">
+        <!-- stage -->
+        <div>
+          <div class="stage" id="stage">
+            <video id="video" playsinline muted aria-label="Camera preview"></video>
+            <canvas class="overlay" id="overlay"></canvas>
+            <div class="placeholder" id="placeholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+              <div data-i18n="ph_text">Your camera is off. Press “Start camera” to try the detector.</div>
+            </div>
+            <div class="badge-row">
+              <span class="pill" id="pillBackend" data-i18n="pill_idle">idle</span>
+              <span class="pill" id="pillTrack" data-i18n="pill_nobody">no body</span>
+            </div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" id="btnStart" type="button" data-i18n="btn_start">Start camera</button>
+            <button class="btn btn-quiet" id="btnStop" type="button" disabled data-i18n="btn_stop">Stop</button>
+            <button class="btn btn-quiet" id="btnSimShake" type="button" data-i18n="btn_sim_shake">Simulate shaking</button>
+            <button class="btn btn-quiet" id="btnSimStill" type="button" data-i18n="btn_sim_still">Simulate still</button>
+          </div>
+          <p class="hint" id="hint" data-i18n="hint_idle">The camera needs a secure page (https, or localhost). Press Start and allow access when your browser asks.</p>
+          <div class="err" id="errBox" hidden></div>
+
+          <div class="alert" id="alertCard" role="alert" aria-live="assertive">
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+              <span data-i18n="alert_h">Possible seizure — alert would go out now</span>
+            </h3>
+            <ol>
+              <li data-i18n="alert_1">Stay calm and stay with the person.</li>
+              <li data-i18n="alert_2">Move hard or sharp objects away. Put something soft under the head.</li>
+              <li data-i18n="alert_3">Do <b>not</b> restrain them and do <b>not</b> put anything in their mouth.</li>
+              <li data-i18n="alert_4">Time it. When the shaking stops, turn them onto their side.</li>
+              <li data-i18n="alert_5">Call 112 if it lasts over 5 minutes, repeats, or breathing is difficult.</li>
+            </ol>
+            <div class="sent" id="sentPayload"></div>
+          </div>
+        </div>
+
+        <!-- panel -->
+        <div class="panel">
+          <div class="score-head">
+            <span class="score-label" data-i18n="lbl_score">Shaking score</span>
+            <span class="score-val" id="scoreVal">0.00</span>
+          </div>
+          <div class="meter"><div class="fill" id="meterFill"></div><div class="mark" id="meterMark"></div></div>
+          <div class="scale"><span>0</span><span data-i18n="scale_mid">rhythmic movement</span><span>1</span></div>
+
+          <div class="readouts">
+            <div class="readout"><span data-i18n="lbl_freq">Dominant frequency</span><b id="freqVal">— Hz</b></div>
+            <div class="readout"><span data-i18n="lbl_run">Consecutive positives</span><b id="runVal">0 / 3</b></div>
+          </div>
+
+          <canvas class="spark" id="spark" aria-hidden="true"></canvas>
+
+          <div class="slider-row" style="margin-top:18px">
+            <label for="thr"><span data-i18n="lbl_thr">Threshold</span><b id="thrOut">0.45</b></label>
+            <input type="range" id="thr" min="0.10" max="0.90" step="0.05" value="0.45">
+          </div>
+          <div class="slider-row">
+            <label for="kconf"><span data-i18n="lbl_k">Confirm after k positives</span><b id="kOut">3</b></label>
+            <input type="range" id="kconf" min="1" max="6" step="1" value="3">
+          </div>
+
+          <p class="hint" data-i18n="hint_score">The score is a heuristic, not a probability. Any large, steady 2–7 Hz movement saturates it, so read it as “how seizure-like”, never as “percent sure”.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ how ============ -->
+  <section id="how">
+    <div class="wrap">
+      <div class="kicker" data-i18n="how_kicker">How it works</div>
+      <h2 data-i18n="how_h2">Four steps, then an alarm</h2>
+      <div class="steps">
+        <div class="step"><div><h3 data-i18n="step1_h">Sense</h3><p data-i18n="step1_p">A webcam frame is read, or a 2-second EEG window is cut from the recording. Video is held in memory only.</p></div></div>
+        <div class="step"><div><h3 data-i18n="step2_h">Measure</h3><p data-i18n="step2_p">Camera: eight joint positions are tracked for 4 seconds and turned into a spectrum. EEG: five band powers plus line length and variance for each of 18 channels, 126 numbers per window.</p></div></div>
+        <div class="step"><div><h3 data-i18n="step3_h">Confirm</h3><p data-i18n="step3_p">One positive is not enough. The alarm needs <code>k</code> positives in a row — three by default — which is what keeps a single twitch or a stretch from waking the house.</p></div></div>
+        <div class="step"><div><h3 data-i18n="step4_h">Alert</h3><p data-i18n="step4_p">The siren, the push notification and the Telegram or email message fire in parallel threads. A channel that fails is retried, and its failure is recorded — it never blocks the others.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ limits ============ -->
+  <section id="limits" class="alt">
+    <div class="wrap">
+      <div class="kicker" data-i18n="lim_kicker">Honestly</div>
+      <h2 data-i18n="lim_h2">What it cannot do yet</h2>
+      <p class="section-lede" data-i18n="lim_lede">A project like this is judged by what it admits. These are the real gaps, written down instead of hidden.</p>
+      <ul class="limits">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg>
+          <div><b data-i18n="lim1_h">The camera mode has never seen a real seizure.</b> <span data-i18n="lim1_p">It was tested on acted, deliberate shaking. Convulsive movements during a real seizure look different, and nobody has validated it on patients.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg>
+          <div><b data-i18n="lim2_h">Two patients is not a study.</b> <span data-i18n="lim2_p">The EEG model is trained on one CHB-MIT patient and tested on a second. CHB-MIT has 23. Any accuracy figure quoted from two patients is a demo, not a result.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg>
+          <div><b data-i18n="lim3_h">It detects shaking, not seizures.</b> <span data-i18n="lim3_p">A generalised convulsion shakes. Focal seizures, absence seizures and nocturnal seizures in bed often do not. This one detector covers a fraction of what epilepsy looks like.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg>
+          <div><b data-i18n="lim4_h">There is no wake-up path.</b> <span data-i18n="lim4_p">If the caregiver's phone is on silent, the alert is silent. The ntfy “urgent” priority helps on Android; on iOS delivery is unreliable.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg>
+          <div><b data-i18n="lim5_h">No consent or data-retention model.</b> <span data-i18n="lim5_p">A log of when someone had a seizure is sensitive health data under India's DPDP Act 2023. Fine for a prototype on your own laptop; not ready for someone's home.</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ first aid ============ -->
+  <section id="firstaid">
+    <div class="wrap">
+      <div class="aid">
+        <div class="kicker" style="color:#7ff0d8" data-i18n="aid_kicker">If someone is having a seizure</div>
+        <h2 data-i18n="aid_h2">What to actually do</h2>
+        <p style="color:#c9dbe2;margin-bottom:0" data-i18n="aid_lede">This matters more than any software on this page. Learn it, and it will be useful whether or not EPILEX is running.</p>
+        <ol>
+          <li data-i18n="aid_1"><b>Stay calm and stay with them.</b> Most seizures stop on their own within one to three minutes.</li>
+          <li data-i18n="aid_2"><b>Keep them safe.</b> Move hard or sharp objects away and put something soft under the head. Loosen anything tight around the neck.</li>
+          <li data-i18n="aid_3"><b>Do not restrain them, and do not put anything in their mouth.</b> Not a spoon, not water, not your fingers.</li>
+          <li data-i18n="aid_4"><b>Time it.</b> When the shaking stops, turn them onto their side so the airway stays clear, and stay until they are fully awake.</li>
+          <li data-i18n="aid_5"><b>Call 112</b> if the seizure lasts more than five minutes, if a second follows straight after, if breathing is difficult, if it happens in water, or if it is their first ever seizure.</li>
+        </ol>
+        <div class="em" data-i18n="aid_em"><b>Note for this project:</b> the alert message EPILEX sends is exactly this text, stored as a fixed template. A language model is never allowed to rewrite it — a small model asked to rephrase first aid will sometimes drop the “do not restrain” line, and that is not a risk worth taking on an alert path.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ tech ============ -->
+  <section id="tech" class="alt">
+    <div class="wrap">
+      <div class="kicker" data-i18n="tech_kicker">For the curious</div>
+      <h2 data-i18n="tech_h2">Under the hood</h2>
+      <table class="tbl">
+        <thead><tr><th data-i18n="t_part">Part</th><th data-i18n="t_how">How it works</th></tr></thead>
+        <tbody>
+          <tr><td data-i18n="t_cam"><code>camera_mode.py</code></td><td data-i18n="t_cam_p">MediaPipe Pose gives eight joints at ~20 Hz. Each trajectory is resampled, Hann-windowed, and turned into a spectrum; the score is the strength of the peak in 2–7 Hz times how peaky that spectrum is. At least three joints must qualify.</td></tr>
+          <tr><td data-i18n="t_eeg"><code>eeg.py</code></td><td data-i18n="t_eeg_p">18 bipolar channels, 2-second windows, 1-second stride. Features are log band power in delta, theta, alpha, beta and gamma, plus line length and log variance — 126 per window.</td></tr>
+          <tr><td data-i18n="t_model"><code>train_baseline.py</code></td><td data-i18n="t_model_p">A 300-tree random forest, trained on one patient and tested on another, because windows from the same patient leak between train and test and inflate every number.</td></tr>
+          <tr><td data-i18n="t_metric"><code>event_metrics</code></td><td data-i18n="t_metric_p">Scored per seizure, not per window: sensitivity, false alarms per 24 hours, and detection delay. Every alarm is counted exactly once — as a detection or as a false alarm, never as neither.</td></tr>
+          <tr><td data-i18n="t_alert"><code>alerts.py</code></td><td data-i18n="t_alert_p">A fixed first-aid template, delivered to siren, ntfy and Apprise in parallel threads with retries. Video is never written to disk; the event log is git-ignored health data.</td></tr>
+          <tr><td data-i18n="t_site"><code>docs/index.html</code></td><td data-i18n="t_site_p">This page. The shaking score is a faithful JavaScript port of <code>camera_mode.py</code>, so the demo and the project cannot drift apart.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="brand" style="margin-bottom:14px">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0d9488"/><path d="M4 17h5l3-8 4 16 3-11 2 3h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          EPILEX
+        </div>
+        <p data-i18n="foot_p">An open research prototype by Anurag Saini. Built to learn how far a laptop webcam and a public EEG dataset can go towards helping someone during a seizure — and to be honest about where they stop.</p>
+        <p><a href="https://github.com/Anurag-26112007/epilex" target="_blank" rel="noopener" data-i18n="foot_link">Source code on GitHub</a></p>
+      </div>
+      <div>
+        <p style="color:#dceaf0;font-weight:600;margin-bottom:10px" data-i18n="foot_credits_h">Built with</p>
+        <p style="margin:0;line-height:2">
+          <a href="https://physionet.org/content/chbmit/1.0.0/" target="_blank" rel="noopener">CHB-MIT Scalp EEG Database</a><br>
+          <a href="https://developers.google.com/mediapipe" target="_blank" rel="noopener">MediaPipe Pose</a><br>
+          <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> ·
+          <a href="https://github.com/caronc/apprise" target="_blank" rel="noopener">Apprise</a><br>
+          <a href="https://streamlit.io" target="_blank" rel="noopener">Streamlit</a>
+        </p>
+      </div>
+    </div>
+    <div class="foot-legal">
+      <span data-i18n="foot_legal">Not a medical device. Not reviewed or cleared by any regulator. Must not be used to diagnose, treat or monitor any person. In an emergency in India, call 112. MIT licensed.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* =====================================================================
+   EPILEX demo — a faithful JavaScript port of camera_mode.py
+   ===================================================================== */
+
+/* ---------------------------------------------------------- i18n */
+const I18N = {
+  en: {},
+  hi: {
+    skip:"लाइव डेमो पर जाएँ",
+    nav_what:"यह क्या करता है", nav_demo:"लाइव डेमो", nav_how:"यह कैसे काम करता है",
+    nav_limits:"सीमाएँ", nav_aid:"पहली मदद",
+    eyebrow:"शोध प्रोटोटाइप",
+    hero_h1:"एक संकेत पकड़ा गया, एक ज़िंदगी सुरक्षित।",
+    hero_lede:"EPILEX दौरे के संकेतों पर नज़र रखता है — वेबकैम से या EEG रिकॉर्डिंग से — और कुछ ही सेकंड में देखभाल करने वाले को सूचना भेजता है। यह एक छात्र शोध परियोजना है, पूरी तरह खुली।",
+    cta_try:"डेमो खुद आज़माएँ", cta_code:"कोड देखें",
+    stat_modes:"दौरा भाँपने के दो तरीके", stat_band:"झटकों की 2–7 Hz बैंड",
+    stat_channels:"तीन सूचना माध्यम, एक साथ", stat_upload:"कोई फ्रेम अपलोड नहीं",
+    warn_title:"यह चिकित्सा उपकरण नहीं है।",
+    warn_body:"EPILEX दौरे का निदान नहीं कर सकता। यह कुछ दौरे चूक जाता है और कभी-कभी गलत अलार्म देता है। किसी की सुरक्षा इस पर मत छोड़िए, और किसी इंसान की निगरानी की जगह इसे मत लीजिए। भारत में आपात स्थिति में 112 पर कॉल करें।",
+    what_kicker:"यह क्या करता है", what_h2:"दो इंद्रियाँ, एक अलार्म",
+    what_lede:"दौरा एक ही संकेत नहीं होता, इसलिए EPILEX दो चैनलों पर सुनता है। दोनों एक ही अलार्म इंजन को जाते हैं, जो किसी को जगाने से पहले लगातार कई सकारात्मक संकेत का इंतज़ार करता है।",
+    card1_h:"कैमरा मोड",
+    card1_p:"शरीर के आठ जोड़ — कोहनी, कलाई, घुटने और टखने — पर नज़र रखता है और 2 से 7 Hz के बीच लगातार लयबद्ध हरकत ढूँढता है। एक साथ कई जोड़ हिलने चाहिए, इसलिए एक हाथ हिलाना इसमें नहीं गिना जाता।",
+    card2_h:"EEG मोड",
+    card2_p:"असली CHB-MIT दिमाग़ी रिकॉर्डिंग को लाइव स्ट्रीम की तरह चलाता है और हर 2 सेकंड के टुकड़े को बैंड-पावर फ़ीचर और दूसरे मरीज़ों पर प्रशिक्षित रैंडम फ़ॉरेस्ट से जाँचता है।",
+    card3_h:"सूचना",
+    card3_p:"डिवाइस पर सायरन, ntfy से फ़ोन पर नोटिफ़िकेशन, और Apprise से टेलीग्राम, ईमेल या SMS — तीनों एक साथ, अलग-अलग थ्रेड में, ताकि एक धीमा चैनल बाकी को न रोके।",
+    demo_kicker:"लाइव डेमो", demo_h2:"झटकों का डिटेक्टर आज़माएँ",
+    demo_lede:"यह परियोजना का असली एल्गोरिद्म है, सीधे आपके ब्राउज़र में चल रहा है। कुछ रिकॉर्ड नहीं होता, कुछ अपलोड नहीं होता — वीडियो इस टैब से बाहर नहीं जाता। बाज़ुओं को एक लय में हिलाइए, या कैमरा न चाहें तो सिम्युलेट बटन दबाइए।",
+    ph_text:"आपका कैमरा बंद है। डिटेक्टर आज़माने के लिए “कैमरा शुरू करें” दबाइए।",
+    pill_idle:"निष्क्रिय", pill_nobody:"कोई व्यक्ति नहीं",
+    btn_start:"कैमरा शुरू करें", btn_stop:"रोकें",
+    btn_sim_shake:"झटके दिखाएँ", btn_sim_still:"स्थिर दिखाएँ",
+    hint_idle:"कैमरे के लिए सुरक्षित पेज चाहिए (https या localhost)। शुरू करें दबाइए और ब्राउज़र के अनुरोध पर अनुमति दीजिए।",
+    alert_h:"संभावित दौरा — अब सूचना जाती",
+    alert_1:"शांत रहें और व्यक्ति के पास रहें।",
+    alert_2:"कठोर या नुकीली वस्तुएँ हटाएँ। सिर के नीचे कुछ मुलायम रखें।",
+    alert_3:"उन्हें <b>पकड़ें नहीं</b> और मुँह में <b>कुछ न डालें</b>।",
+    alert_4:"समय देखें। झटके रुकने पर उन्हें करवट दिलाएँ।",
+    alert_5:"5 मिनट से ज़्यादा चले, दोबारा हो, या साँस लेने में दिक्कत हो तो 112 पर कॉल करें।",
+    lbl_score:"झटकों का स्कोर", scale_mid:"लयबद्ध हरकत",
+    lbl_freq:"प्रमुख आवृत्ति", lbl_run:"लगातार सकारात्मक",
+    lbl_thr:"सीमा (threshold)", lbl_k:"k सकारात्मक के बाद पुष्टि",
+    hint_score:"यह स्कोर एक अनुमान है, संभावना नहीं। कोई भी बड़ी, स्थिर 2–7 Hz हरकत इसे पूरा भर देती है, इसलिए इसे “कितना दौरे जैसा” पढ़िए, “कितना प्रतिशत पक्का” नहीं।",
+    how_kicker:"यह कैसे काम करता है", how_h2:"चार कदम, फिर अलार्म",
+    step1_h:"संवेदन", step1_p:"वेबकैम का एक फ्रेम पढ़ा जाता है, या रिकॉर्डिंग से 2 सेकंड की EEG खिड़की काटी जाती है। वीडियो सिर्फ़ मेमोरी में रहता है।",
+    step2_h:"मापन", step2_p:"कैमरा: आठ जोड़ों की स्थिति 4 सेकंड तक ट्रैक करके स्पेक्ट्रम बनाया जाता है। EEG: 18 चैनलों के लिए पाँच बैंड पावर और लाइन लंबाई व वैरिएंस — हर खिड़की में 126 संख्याएँ।",
+    step3_h:"पुष्टि", step3_p:"एक सकारात्मक संकेत काफ़ी नहीं है। अलार्म के लिए लगातार <code>k</code> सकारात्मक चाहिए — डिफ़ॉल्ट तीन — इसी से एक झटका या अंगड़ाई पूरे घर को जगा नहीं देती।",
+    step4_h:"सूचना", step4_p:"सायरन, पुश नोटिफ़िकेशन और टेलीग्राम या ईमेल संदेश समानांतर थ्रेड में जाते हैं। जो चैनल विफल हो उसे दोबारा कोशिश की जाती है और विफलता दर्ज होती है — बाकी कभी नहीं रुकते।",
+    lim_kicker:"सच्चाई से", lim_h2:"यह अभी क्या नहीं कर सकता",
+    lim_lede:"ऐसी परियोजना की पहचान है कि वह क्या स्वीकार करती है। ये असली कमियाँ हैं, छिपाई नहीं गईं।",
+    lim1_h:"कैमरा मोड ने असली दौरा कभी नहीं देखा।", lim1_p:"इसे जानबूझकर किए गए नकली झटकों पर परखा गया। असली दौरे की हरकत अलग होती है, और किसी मरीज़ पर इसका परीक्षण नहीं हुआ।",
+    lim2_h:"दो मरीज़ कोई अध्ययन नहीं हैं।", lim2_p:"EEG मॉडल एक CHB-MIT मरीज़ पर प्रशिक्षित और दूसरे पर परखा गया है। CHB-MIT में 23 मरीज़ हैं। दो मरीज़ों से निकला कोई भी आँकड़ा डेमो है, परिणाम नहीं।",
+    lim3_h:"यह झटके पकड़ता है, दौरा नहीं।", lim3_p:"पूरे शरीर वाला दौरा झटके देता है। फ़ोकल दौरे, अनुपस्थिति दौरे और नींद के दौरे अक्सर नहीं। यह एक डिटेक्टर दौरे के एक छोटे हिस्से को ही कवर करता है।",
+    lim4_h:"जगाने का कोई रास्ता नहीं।", lim4_p:"अगर देखभाल करने वाले का फ़ोन साइलेंट है, तो सूचना भी साइलेंट है। ntfy की “urgent” प्राथमिकता Android पर मदद करती है; iOS पर डिलीवरी भरोसेमंद नहीं।",
+    lim5_h:"सहमति और डेटा रखने का कोई तंत्र नहीं।", lim5_p:"किसी के दौरे पड़ने का रिकॉर्ड भारत के DPDP अधिनियम 2023 के तहत संवेदनशील स्वास्थ्य डेटा है। अपने लैपटॉप पर प्रोटोटाइप के लिए ठीक; किसी के घर के लिए तैयार नहीं।",
+    aid_kicker:"अगर किसी को दौरा पड़ रहा हो", aid_h2:"असल में क्या करें",
+    aid_lede:"यह इस पेज के किसी भी सॉफ़्टवेयर से ज़्यादा मायने रखता है। इसे सीख लीजिए — EPILEX चले या न चले, यह काम आएगा।",
+    aid_1:"<b>शांत रहें और उनके पास रहें।</b> ज़्यादातर दौरे एक से तीन मिनट में खुद रुक जाते हैं।",
+    aid_2:"<b>उन्हें सुरक्षित रखें।</b> कठोर या नुकीली वस्तुएँ हटाएँ और सिर के नीचे कुछ मुलायम रखें। गले के आसपास कुछ तंग हो तो ढीला करें।",
+    aid_3:"<b>उन्हें पकड़ें नहीं, और मुँह में कुछ न डालें।</b> न चम्मच, न पानी, न अपनी उँगलियाँ।",
+    aid_4:"<b>समय देखें।</b> झटके रुकने पर उन्हें करवट दिलाएँ ताकि साँस की नली खुली रहे, और पूरी तरह होश में आने तक पास रहें।",
+    aid_5:"<b>112 पर कॉल करें</b> अगर दौरा पाँच मिनट से ज़्यादा चले, तुरंत दूसरा शुरू हो, साँस लेने में दिक्कत हो, पानी में हो, या यह उनका पहला दौरा हो।",
+    aid_em:"<b>इस परियोजना के लिए ज़रूरी बात:</b> EPILEX जो संदेश भेजता है वह ठीक यही पाठ है, एक तय टेम्पलेट के रूप में रखा गया। किसी भाषा मॉडल को इसे बदलने की इजाज़त नहीं है — छोटा मॉडल कभी “पकड़ें नहीं” वाली पंक्ति हटा सकता है, और अलार्म के रास्ते पर यह जोखिम लेने लायक नहीं।",
+    tech_kicker:"जानने वालों के लिए", tech_h2:"अंदर क्या है",
+    t_part:"हिस्सा", t_how:"यह कैसे काम करता है",
+    t_cam_p:"MediaPipe Pose आठ जोड़ ~20 Hz पर देता है। हर ट्रैजेक्टरी को फिर से सैंपल कर, हैन विंडो लगाकर स्पेक्ट्रम बनाया जाता है; स्कोर = 2–7 Hz में शिखर की ताकत × स्पेक्ट्रम कितना नुकीला है। कम से कम तीन जोड़ पास होने चाहिए।",
+    t_eeg_p:"18 बाइपोलर चैनल, 2 सेकंड की खिड़की, 1 सेकंड का कदम। फ़ीचर: डेल्टा, थीटा, अल्फ़ा, बीटा और गामा में लॉग बैंड पावर, साथ में लाइन लंबाई और लॉग वैरिएंस — हर खिड़की में 126।",
+    t_model_p:"300 पेड़ों वाला रैंडम फ़ॉरेस्ट, एक मरीज़ पर प्रशिक्षित और दूसरे पर परखा गया, क्योंकि एक ही मरीज़ की खिड़कियाँ ट्रेन और टेस्ट के बीच रिसकर हर आँकड़ा बढ़ा-चढ़ा दिखाती हैं।",
+    t_metric_p:"हिसाब प्रति दौरा, प्रति खिड़की नहीं: संवेदनशीलता, प्रति 24 घंटे गलत अलार्म, और पकड़ने में देरी। हर अलार्म ठीक एक बार गिना जाता है — पकड़ा गया या गलत, दोनों में से एक।",
+    t_alert_p:"तय पहली-मदद टेम्पलेट, जो सायरन, ntfy और Apprise तक समानांतर थ्रेड में रीट्राई के साथ पहुँचता है। वीडियो कभी डिस्क पर नहीं लिखा जाता; इवेंट लॉग git से बाहर रखा स्वास्थ्य डेटा है।",
+    t_site_p:"यह पेज। झटकों का स्कोर <code>camera_mode.py</code> का ईमानदार JavaScript रूपांतर है, ताकि डेमो और परियोजना अलग न हो सकें।",
+    foot_p:"अनुराग सैनी की एक खुली शोध परियोजना। यह जानने के लिए बनाई गई कि एक लैपटॉप का वेबकैम और सार्वजनिक EEG डेटासेट दौरे के समय किसी की मदद करने में कहाँ तक जा सकते हैं — और यह भी बताने के लिए कि वे कहाँ रुक जाते हैं।",
+    foot_link:"GitHub पर सोर्स कोड", foot_credits_h:"इनसे बना",
+    foot_legal:"चिकित्सा उपकरण नहीं। किसी नियामक द्वारा जाँचा या मंज़ूर नहीं। किसी व्यक्ति के निदान, इलाज या निगरानी के लिए इस्तेमाल न किया जाए। भारत में आपात स्थिति में 112 पर कॉल करें। MIT लाइसेंस।",
+    /* runtime */
+    rt_live:"लाइव", rt_fallback:"मोशन फ़ॉलबैक", rt_tracking:"ट्रैकिंग चालू",
+    rt_nobody:"कोई व्यक्ति नहीं", rt_loading:"मॉडल लोड हो रहा है…",
+    rt_sim:"सिम्युलेशन", rt_stopped:"रुका हुआ",
+    err_secure:"कैमरा सिर्फ़ https या localhost पर चलता है।",
+    err_denied:"कैमरा की अनुमति नहीं मिली। ब्राउज़र की सेटिंग में अनुमति दें, या सिम्युलेट बटन आज़माएँ।",
+    err_nocam:"कोई कैमरा नहीं मिला।",
+    err_generic:"कैमरा शुरू नहीं हो सका",
+    hint_live:"कैमरा चल रहा है। वीडियो इस टैब से बाहर नहीं जाता। बाज़ुओं को एक लय में हिलाकर देखिए।",
+    hint_fallback:"बॉडी ट्रैकिंग लोड नहीं हो सकी, इसलिए पूरे फ्रेम की हरकत देखी जा रही है। डेमो चलता है, पर यह असली मॉडल से कम सटीक है।",
+    hint_sim:"सिम्युलेशन चल रहा है — कोई कैमरा इस्तेमाल नहीं हो रहा।",
+    sent_head:"यह सूचना जाती (ntfy + Apprise):"
+  }
+};
+
+/* English text is the authored markup; capture it once so the toggle is lossless. */
+const EN = {};
+document.querySelectorAll("[data-i18n]").forEach(el => { EN[el.dataset.i18n] = el.innerHTML; });
+/* Strings that only exist at runtime also need an English entry, or the UI
+   prints the key itself ("rt_sim") when the page is in English. */
+Object.assign(I18N.en, {
+  rt_live:"Live", rt_fallback:"motion fallback", rt_tracking:"tracking",
+  rt_nobody:"no body", rt_loading:"loading model…", rt_sim:"simulation", rt_stopped:"stopped",
+  err_secure:"The camera needs a secure page (https, or localhost).",
+  err_denied:"Camera permission was refused. Allow it in your browser's settings, or try a simulate button.",
+  err_nocam:"No camera was found.",
+  err_generic:"The camera could not start",
+  hint_live:"Camera running. The video never leaves this tab. Try moving your arms in a steady rhythm.",
+  hint_fallback:"Body tracking could not load, so whole-frame motion is being measured. The demo works, but it is less accurate than the real model.",
+  hint_sim:"Simulation running — no camera is being used.",
+  sent_head:"This is the alert that would go out (ntfy + Apprise):"
+});
+
+let LANG = "en";
+const t = key => (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
+
+function setLang(lang) {
+  LANG = I18N[lang] ? lang : "en";
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const v = t(el.dataset.i18n);
+    if (v != null) el.innerHTML = v;
+  });
+  document.querySelectorAll("[data-lang]").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+  try { localStorage.setItem("epilex-lang", LANG); } catch (e) {}
+  if (running) refreshRuntimeText();
+}
+document.querySelectorAll("[data-lang]").forEach(b =>
+  b.addEventListener("click", () => setLang(b.dataset.lang)));
+
+/* ---------------------------------------------------------- the algorithm
+   Port of camera_mode.shake_score(). Keep this in step with the Python. */
+const HZ = 20, WINDOW_S = 4.0, BAND_LO = 2.0, BAND_HI = 7.0;
+const AMP_FLOOR = 0.006, AMP_REF = 0.020, MIN_JOINTS = 3;
+const JOINTS = [13, 14, 15, 16, 25, 26, 27, 28];  // elbows, wrists, knees, ankles
+
+function seriesScore(x) {
+  const n = x.length;
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += x[i];
+  mean /= n;
+
+  let v = 0;
+  for (let i = 0; i < n; i++) { const d = x[i] - mean; v += d * d; }
+  const amp = Math.sqrt(v / n);
+  if (amp <= AMP_FLOOR) return [0, 0];
+
+  // Smooth gate — a step here made the score jump from 0 to 0.43 in one pixel.
+  const strength = Math.min(1, Math.max(0, (amp - AMP_FLOOR) / (AMP_REF - AMP_FLOOR)));
+
+  const w = new Array(n);
+  for (let i = 0; i < n; i++) {
+    w[i] = (x[i] - mean) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)));  // Hann
+  }
+
+  const half = Math.floor(n / 2);
+  const power = new Array(half + 1);
+  for (let k = 0; k <= half; k++) {
+    let re = 0, im = 0;
+    const ang = (2 * Math.PI * k) / n;
+    for (let i = 0; i < n; i++) {
+      const a = ang * i;
+      re += w[i] * Math.cos(a);
+      im -= w[i] * Math.sin(a);
+    }
+    power[k] = re * re + im * im;
+  }
+
+  let total = 1e-12, best = -1, bestP = -1;
+  for (let k = 0; k <= half; k++) {
+    const f = (k * HZ) / n;
+    if (f >= 0.5 && f <= 10) total += power[k];
+    if (f >= BAND_LO && f <= BAND_HI && power[k] > bestP) { bestP = power[k]; best = k; }
+  }
+  if (best < 0) return [0, 0];
+
+  const rhythm = Math.min(1, Math.max(0, (bestP / total - 0.15) / 0.35));
+  return [strength * rhythm, (best * HZ) / n];
+}
+
+/** samples: [{t: seconds, pts: [[x,y], ...]}], pts in aspect-corrected units. */
+function shakeScore(samples) {
+  const T = samples.length;
+  if (T < 10) return { score: 0, freq: 0, joints: [] };
+  const t0 = samples[0].t, t1 = samples[T - 1].t;
+  if (t1 - t0 < 2.5) return { score: 0, freq: 0, joints: [] };
+
+  const n = Math.floor((t1 - t0) * HZ);
+  if (n < 16) return { score: 0, freq: 0, joints: [] };
+
+  const J = samples[0].pts.length;
+  const joints = [];
+  for (let j = 0; j < J; j++) {
+    let bestS = 0, bestF = 0;
+    for (let c = 0; c < 2; c++) {
+      const series = new Array(n);
+      let p = 0;
+      for (let g = 0; g < n; g++) {
+        const tt = t0 + g / HZ;
+        while (p < T - 2 && samples[p + 1].t < tt) p++;
+        const a = Math.min(1, Math.max(0, (tt - samples[p].t) / Math.max(1e-9, samples[p + 1].t - samples[p].t)));
+        series[g] = samples[p].pts[j][c] * (1 - a) + samples[p + 1].pts[j][c] * a;
+      }
+      const [s, f] = seriesScore(series);
+      if (s > bestS) { bestS = s; bestF = f; }
+    }
+    joints.push({ s: bestS, f: bestF, x: samples[T - 1].pts[j][0], y: samples[T - 1].pts[j][1] });
+  }
+
+  const ranked = joints.slice().sort((a, b) => b.s - a.s);
+  const pick = ranked[Math.min(MIN_JOINTS, J) - 1];
+  return { score: pick.s, freq: pick.f, joints };
+}
+
+/* ---------------------------------------------------------- state */
+const S = {
+  running: false, source: null, backend: "idle",
+  thr: 0.45, k: 3, run: 0, lastAlert: -1e9, alerts: 0,
+  hist: [], samples: [], raf: 0, timer: 0, simMode: null, lastVideoTime: -1
+};
+
+const $ = id => document.getElementById(id);
+const video = $("video"), overlay = $("overlay"), stage = $("stage");
+const ctx = overlay.getContext("2d");
+const spark = $("spark"), sctx = spark.getContext("2d");
+
+function refreshRuntimeText() {
+  if (S.source === "camera") {
+    $("pillBackend").textContent = S.backend === "pose" ? t("rt_live") : t("rt_fallback");
+    $("hint").textContent = S.backend === "pose" ? t("hint_live") : t("hint_fallback");
+  } else if (S.source === "sim") {
+    $("pillBackend").textContent = t("rt_sim");
+    $("hint").textContent = t("hint_sim");
+  }
+  if (!lastTracked) $("pillTrack").textContent = t("rt_nobody");
+  else $("pillTrack").textContent = t("rt_tracking");
+}
+
+function showError(msg) {
+  const box = $("errBox");
+  box.hidden = false;
+  box.textContent = msg;
+}
+function clearError() { $("errBox").hidden = true; }
+
+/* ---------------------------------------------------------- audio siren */
+let audioCtx = null;
+function siren() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    for (let c = 0; c < 3; c++) {
+      [1200, 800].forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        const start = now + c * 0.7 + i * 0.35;
+        g.gain.setValueAtTime(0, start);
+        g.gain.linearRampToValueAtTime(0.18, start + 0.03);
+        g.gain.setValueAtTime(0.18, start + 0.3);
+        g.gain.linearRampToValueAtTime(0, start + 0.35);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(start);
+        o.stop(start + 0.36);
+      });
+    }
+  } catch (e) { /* autoplay policy — the visual alert still shows */ }
+}
+
+/* ---------------------------------------------------------- alert */
+function fireAlert() {
+  S.alerts += 1;
+  const card = $("alertCard");
+  const stamp = new Date().toLocaleTimeString();
+  $("sentPayload").innerHTML =
+    "<em>" + t("sent_head") + "</em>" +
+    "POST " + (S.backend === "pose" ? "https://ntfy.sh/epilex-…" : "https://ntfy.sh/epilex-…") + "\n" +
+    "Title: EPILEX SEIZURE ALERT\n" +
+    "Priority: urgent\n\n" +
+    (LANG === "hi"
+      ? stamp + " पर दौरा पड़ने की संभावना पाई गई (स्कोर " + S.lastScore.toFixed(2) + ")।\n1. शांत रहें और व्यक्ति के पास रहें।\n2. कठोर वस्तुएँ हटाएँ।\n3. पकड़ें नहीं, मुँह में कुछ न डालें।\n4. झटके रुकने पर करवट दिलाएँ।\n5. 5 मिनट से ज़्यादा हो तो 112 पर कॉल करें।"
+      : "Possible seizure detected at " + stamp + " (score " + S.lastScore.toFixed(2) + ").\n1. Stay calm and stay with the person.\n2. Move hard objects away.\n3. Do NOT restrain them, nothing in the mouth.\n4. When shaking stops, turn them on their side.\n5. Call 112 if it lasts over 5 minutes.");
+  card.classList.add("on");
+  siren();
+  clearTimeout(fireAlert.hideTimer);
+  fireAlert.hideTimer = setTimeout(() => card.classList.remove("on"), 9000);
+}
+
+/* ---------------------------------------------------------- rendering */
+let lastTracked = false;
+
+function drawOverlay(joints, score) {
+  const w = overlay.width, h = overlay.height;
+  ctx.clearRect(0, 0, w, h);
+  if (!joints || !joints.length) return;
+  joints.forEach(j => {
+    const x = j.x * w, y = j.y * h;          // pts are already aspect-corrected in x
+    const s = Math.min(1, Math.max(0, j.s));
+    const hue = 170 - 170 * s;               // teal -> red
+    ctx.beginPath();
+    ctx.arc(x, y, 6 + 6 * s, 0, Math.PI * 2);
+    ctx.fillStyle = "hsla(" + hue + ",85%,55%," + (0.28 + 0.5 * s) + ")";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+  });
+  ctx.font = "600 13px -apple-system,Segoe UI,Roboto,sans-serif";
+  ctx.fillStyle = "rgba(6,20,27,.72)";
+  ctx.fillRect(8, h - 30, 150, 22);
+  ctx.fillStyle = "#cfe3ea";
+  ctx.fillText("score " + score.toFixed(2), 16, h - 14);
+}
+
+function drawSpark() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = spark.clientWidth, h = spark.clientHeight;
+  if (spark.width !== Math.round(w * dpr) || spark.height !== Math.round(h * dpr)) {
+    spark.width = Math.round(w * dpr);
+    spark.height = Math.round(h * dpr);
+  }
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sctx.clearRect(0, 0, w, h);
+
+  // threshold line
+  const ty = h - S.thr * (h - 6) - 3;
+  sctx.strokeStyle = "#b6c4cc";
+  sctx.setLineDash([4, 4]);
+  sctx.beginPath(); sctx.moveTo(0, ty); sctx.lineTo(w, ty); sctx.stroke();
+  sctx.setLineDash([]);
+
+  sctx.strokeStyle = "#e2e9ec";
+  sctx.beginPath(); sctx.moveTo(0, h / 2); sctx.lineTo(w, h / 2); sctx.stroke();
+
+  if (S.hist.length < 2) return;
+  const pts = S.hist.slice(-120);
+  sctx.beginPath();
+  pts.forEach((v, i) => {
+    const x = (i / (pts.length - 1)) * w;
+    const y = h - Math.min(1, Math.max(0, v)) * (h - 6) - 3;
+    i ? sctx.lineTo(x, y) : sctx.moveTo(x, y);
+  });
+  sctx.strokeStyle = S.lastScore >= S.thr ? "#b91c1c" : "#0d9488";
+  sctx.lineWidth = 2;
+  sctx.lineJoin = "round";
+  sctx.stroke();
+}
+
+function render() {
+  const s = S.lastScore || 0;
+  $("scoreVal").textContent = s.toFixed(2);
+  $("freqVal").textContent = lastTracked && S.lastFreq ? S.lastFreq.toFixed(1) + " Hz" : "— Hz";
+  // clamp the display: once confirmed, "3 / 3" reads better than "25 / 3"
+  $("runVal").textContent = Math.min(S.run, S.k) + " / " + S.k;
+
+  const fill = $("meterFill");
+  fill.style.width = Math.round(s * 100) + "%";
+  fill.style.background = s >= S.thr ? "#b91c1c" : s > S.thr * 0.6 ? "#b45309" : "#0d9488";
+  $("meterMark").style.left = "calc(" + (S.thr * 100) + "% - 1px)";
+  drawSpark();
+}
+
+/* ---------------------------------------------------------- evaluation loop */
+function evaluate() {
+  if (!S.samples.length) { render(); return; }
+  const r = shakeScore(S.samples);
+  S.lastScore = r.score;
+  S.lastFreq = r.freq;
+
+  S.hist.push(r.score);
+  if (S.hist.length > 240) S.hist.shift();
+
+  S.run = r.score >= S.thr ? S.run + 1 : 0;
+  const now = performance.now() / 1000;
+  if (S.run >= S.k && now - S.lastAlert > 8) {
+    S.lastAlert = now;
+    S.run = 0;
+    fireAlert();
+  }
+
+  if (S.backend === "pose") drawOverlay(r.joints, r.score);
+  render();
+}
+
+function startLoop() {
+  // Only the decision timer. Clearing the animation frame here used to cancel
+  // the very loop that feeds the detector, so it never saw a second frame.
+  clearInterval(S.timer);
+  S.timer = setInterval(evaluate, 250);
+}
+
+function stopLoop() {
+  clearInterval(S.timer);
+  cancelAnimationFrame(S.raf);
+  S.timer = 0; S.raf = 0;
+}
+
+/* ---------------------------------------------------------- camera */
+async function startCamera() {
+  clearError();
+  $("alertCard").classList.remove("on");
+  if (!window.isSecureContext) { showError(t("err_secure")); return; }
+
+  $("btnStart").disabled = true;
+  $("pillBackend").textContent = t("rt_loading");
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }, audio: false
+    });
+  } catch (e) {
+    showError(e && e.name === "NotAllowedError" ? t("err_denied")
+      : e && e.name === "NotFoundError" ? t("err_nocam")
+      : t("err_generic") + " (" + (e && e.name ? e.name : "error") + ")");
+    $("btnStart").disabled = false;
+    $("pillBackend").textContent = t("pill_idle");
+    return;
+  }
+
+  S.stream = stream;
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  $("placeholder").style.display = "none";
+  $("btnStart").disabled = false;
+  $("btnStop").disabled = false;
+  S.running = true;
+  S.source = "camera";
+  S.samples = [];
+  S.hist = [];
+  S.run = 0;
+
+  sizeOverlay();
+  const ok = await initPose();
+  S.backend = ok ? "pose" : "motion";
+  refreshRuntimeText();
+
+  if (ok) { S.raf = requestAnimationFrame(poseLoop); }
+  else { S.raf = requestAnimationFrame(motionLoop); }
+  startLoop();
+}
+
+function sizeOverlay() {
+  const r = stage.getBoundingClientRect();
+  overlay.width = Math.round(r.width);
+  overlay.height = Math.round(r.height);
+}
+
+/* --- MediaPipe Pose (loaded on demand; the page still works without it) --- */
+let poseLandmarker = null, mpTried = false;
+
+async function initPose() {
+  if (poseLandmarker) return true;
+  if (mpTried) return false;
+  mpTried = true;
+  try {
+    const mp = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
+    const fileset = await mp.FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    const make = delegate => mp.PoseLandmarker.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+        delegate
+      },
+      runningMode: "VIDEO",
+      numPoses: 1
+    });
+    try { poseLandmarker = await make("GPU"); }
+    catch (e) { poseLandmarker = await make("CPU"); }
+    return true;
+  } catch (e) {
+    poseLandmarker = null;
+    return false;
+  }
+}
+
+function pushSample(pts) {
+  const now = performance.now() / 1000;
+  S.samples.push({ t: now, pts });
+  while (S.samples.length && now - S.samples[0].t > WINDOW_S) S.samples.shift();
+}
+
+function poseLoop() {
+  if (!S.running) return;
+  S.raf = requestAnimationFrame(poseLoop);
+  if (video.readyState < 2 || !poseLandmarker) return;
+  if (video.currentTime === S.lastVideoTime) return;     // no new frame yet
+  S.lastVideoTime = video.currentTime;
+
+  let res;
+  try { res = poseLandmarker.detectForVideo(video, performance.now()); }
+  catch (e) { return; }
+
+  if (res && res.landmarks && res.landmarks.length) {
+    const lm = res.landmarks[0];
+    const aspect = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 4 / 3;
+    const pts = JOINTS.map(i => {
+      const p = lm[i];
+      // x scaled by the aspect ratio so a shake looks the same horizontally and vertically
+      return [p.x * aspect, p.y, p.visibility == null ? 1 : p.visibility];
+    });
+    pushSample(pts.map(p => [p[0], p[1]]));
+    lastTracked = true;
+  } else {
+    lastTracked = false;
+  }
+  $("pillTrack").textContent = lastTracked ? t("rt_tracking") : t("rt_nobody");
+}
+
+/* --- fallback: whole-frame motion energy, one "joint" --- */
+const small = document.createElement("canvas");
+small.width = 80; small.height = 60;
+const sctx2 = small.getContext("2d", { willReadFrequently: true });
+let prevFrame = null;
+
+function motionLoop() {
+  if (!S.running) return;
+  S.raf = requestAnimationFrame(motionLoop);
+  if (video.readyState < 2) return;
+  if (video.currentTime === S.lastVideoTime) return;
+  S.lastVideoTime = video.currentTime;
+
+  sctx2.drawImage(video, 0, 0, small.width, small.height);
+  const data = sctx2.getImageData(0, 0, small.width, small.height).data;
+  const gray = new Float32Array(small.width * small.height);
+  for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+    gray[j] = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) / 255;
+  }
+  if (prevFrame) {
+    let acc = 0;
+    for (let i = 0; i < gray.length; i++) acc += Math.abs(gray[i] - prevFrame[i]);
+    // Motion energy is not a joint position, but the score function only needs a
+    // trajectory, so feed it as one "joint" with min_joints effectively 1.
+    pushSample([[acc / gray.length, 0.5]]);
+    lastTracked = true;
+  } else {
+    lastTracked = false;
+  }
+  prevFrame = gray;
+  $("pillTrack").textContent = lastTracked ? t("rt_tracking") : t("rt_nobody");
+}
+
+/* ---------------------------------------------------------- simulation */
+function startSim(mode) {
+  stopAll();
+  clearError();
+  $("alertCard").classList.remove("on");
+  $("placeholder").style.display = "flex";
+  $("placeholder").innerHTML =
+    '<div style="font-size:.95rem;color:#8aa5b3">' +
+    (mode === "shake" ? "Simulating 5 Hz shaking of all eight joints…" : "Simulating a still person…") +
+    "</div>";
+  S.running = true;
+  S.source = "sim";
+  S.backend = "sim";
+  S.simMode = mode;
+  S.samples = [];
+  S.hist = [];
+  S.run = 0;
+  $("btnStop").disabled = false;
+  $("pillBackend").textContent = t("rt_sim");
+  $("pillTrack").textContent = t("rt_tracking");
+  $("hint").textContent = t("hint_sim");
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+  const t0 = performance.now() / 1000;
+  const tick = () => {
+    if (!S.running || S.source !== "sim") return;
+    const now = performance.now() / 1000;
+    const el = now - t0;
+    const pts = [];
+    for (let j = 0; j < 8; j++) {
+      const phase = (j * Math.PI) / 4;
+      if (mode === "shake") {
+        pts.push([0.5 + 0.03 * Math.sin(2 * Math.PI * 5 * el + phase),
+                  0.5 + 0.018 * Math.cos(2 * Math.PI * 5 * el + phase)]);
+      } else {
+        pts.push([0.5 + 0.0012 * (Math.random() - 0.5), 0.5 + 0.0012 * (Math.random() - 0.5)]);
+      }
+    }
+    S.samples.push({ t: now, pts });
+    while (S.samples.length && now - S.samples[0].t > WINDOW_S) S.samples.shift();
+    lastTracked = true;
+    S.raf = requestAnimationFrame(tick);
+  };
+  tick();
+  startLoop();
+}
+
+/* ---------------------------------------------------------- stop */
+function stopAll() {
+  S.running = false;
+  stopLoop();
+  if (S.stream) { S.stream.getTracks().forEach(tr => tr.stop()); S.stream = null; }
+  video.srcObject = null;
+  S.source = null;
+  S.samples = [];
+  S.run = 0;
+  S.lastScore = 0;
+  S.lastFreq = 0;
+  lastTracked = false;
+  prevFrame = null;
+  $("btnStart").disabled = false;
+  $("btnStop").disabled = true;
+  $("pillBackend").textContent = t("pill_idle");
+  $("pillTrack").textContent = t("pill_nobody");
+  $("hint").textContent = t("hint_idle");
+  $("placeholder").style.display = "flex";
+  $("placeholder").innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>' +
+    '<div data-i18n="ph_text">' + t("ph_text") + "</div>";
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  render();
+}
+
+/* ---------------------------------------------------------- wiring */
+$("btnStart").addEventListener("click", startCamera);
+$("btnStop").addEventListener("click", stopAll);
+$("btnSimShake").addEventListener("click", () => startSim("shake"));
+$("btnSimStill").addEventListener("click", () => startSim("still"));
+
+$("thr").addEventListener("input", e => {
+  S.thr = parseFloat(e.target.value);
+  $("thrOut").textContent = S.thr.toFixed(2);
+  render();
+});
+$("kconf").addEventListener("input", e => {
+  S.k = parseInt(e.target.value, 10);
+  $("kOut").textContent = String(S.k);
+  render();
+});
+
+window.addEventListener("resize", () => {
+  if (S.running && S.source === "camera") sizeOverlay();
+  drawSpark();
+});
+window.addEventListener("beforeunload", () => {
+  if (S.stream) S.stream.getTracks().forEach(tr => tr.stop());
+});
+
+/* ---------------------------------------------------------- boot */
+S.lastScore = 0; S.lastFreq = 0;
+try {
+  const saved = localStorage.getItem("epilex-lang");
+  if (saved) setLang(saved);
+} catch (e) {}
+render();
+drawSpark();
+if (!window.isSecureContext) {
+  $("hint").textContent = t("err_secure");
+}
+</script>
+</body>
+</html>

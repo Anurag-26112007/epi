@@ -1,0 +1,22 @@
+[project]
+name = "epilex"
+version = "2.0.0"
+description = "Assistive seizure-detection research prototype: EEG replay and webcam shaking detector, with caregiver alerts."
+requires-python = ">=3.10,<3.13"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]

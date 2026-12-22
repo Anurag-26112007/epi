@@ -1,0 +1,8 @@
+{
+  "thr": 0.7,
+  "k": 3,
+  "cooldown": 60.0,
+  "detection_lead": 5.0,
+  "guard": 30.0,
+  "_note": "Default operating point. train_baseline.py overwrites this with the point that scored best on your test patients."
+}
